@@ -1,0 +1,25 @@
+{
+  "short_name": "SP Law Firm",
+  "name": "SP LAW FIRM PLLC | U.S. Business & Immigration Specialists",
+  "icons": [
+    {
+      "src": "images/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "images/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "./index.html",
+  "background_color": "#ffffff",
+  "display": "standalone",
+  "theme_color": "#50b4b2",
+  "description": "Despacho legal bilingüe en Washington, D.C. especializado en derecho empresarial e inmigratorio de EE. UU.: visas de trabajo e inversión, residencia permanente, visas de estudiante y movilidad global.",
+  "lang": "es",
+  "categories": ["business", "legal", "finance"]
+}

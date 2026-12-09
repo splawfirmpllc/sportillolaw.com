@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Allow: /images/
+Allow: /css/
+Allow: /assets/
+Disallow: /js/
+
+# Archivos de configuración / temporales
+Disallow: /email/
+
+Sitemap: https://sportillolaw.com/sitemap.xml
