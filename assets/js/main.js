@@ -188,9 +188,12 @@ document.addEventListener('DOMContentLoaded', function() {
 	setTimeout(cycleLogoAnimation, 500);
 
 	// === CARRUSEL DEL HERO: ORDEN FIJO (Capitolio -> CDMX) + ALEATORIO ===
-	// Las dos primeras posiciones son fijas por requerimiento de marca:
-	//   1) Capitolio de EE. UU.  2) Ciudad de México
-	// A partir de la tercera, el resto de imágenes se reproducen en orden aleatorio.
+	// Ciclo completo, idéntico en cada vuelta:
+	//   1) Capitolio de EE. UU. (Washington, D.C.)  — posición fija 0
+	//   2) Ciudad de México                          — posición fija 1
+	//   3..12) Las demás imágenes en orden aleatorio, cada una UNA sola vez.
+	// Al agotarse el mazo se VUELVE A LA POSICIÓN 0 y se rebaraja: el ciclo se
+	// reinicia como si se refrescara la página, pero sin recargar el documento.
 	// Compatible con <picture> (art direction): en móvil se usa la versión vertical.
 (function() {
     const container = document.querySelector('.hero-carousel');
@@ -238,6 +241,9 @@ document.addEventListener('DOMContentLoaded', function() {
         ['images/banner/pexels-williamhadley-343550.png', isES ? 'Estrategia legal en EE. UU.' : 'US Legal Strategy']
     ];
 
+    // Posición actual dentro del ciclo: 0 y 1 son las fijas; a partir de 2 se
+    // recorre `randomQueue`. Cuando `index` alcanza `fixedSlides.length +
+    // randomSlides.length` la vuelta terminó y el ciclo se reinicia.
     let index = 0;
 
     // ¿El navegador soporta WebP? Si sí, el carrusel rota con la versión ligera
@@ -259,24 +265,42 @@ document.addEventListener('DOMContentLoaded', function() {
         return array;
     }
 
+    // Mazo de una sola vuelta: se rebaraja cada vez que se agota, de modo que
+    // ninguna imagen aleatoria se repite antes de haber salido todas.
     let randomQueue = shuffle([...randomSlides]);
 
+    // Devuelve el siguiente slide del ciclo. Al terminar la vuelta regresa a la
+    // posición 0 (Capitolio) con un mazo nuevo, igual que recargar el home.
     function nextSlideData() {
+        const cycleLength = fixedSlides.length + randomSlides.length;
+
+        if (index >= cycleLength) {
+            // Nueva vuelta: se rebaraja y se vuelve al principio del ciclo.
+            randomQueue = shuffle([...randomSlides]);
+            index = 0;
+        }
+
         if (index < fixedSlides.length) {
             const [src, mobileSrc, alt] = fixedSlides[index];
             index++;
             return { src, mobileSrc, alt };
         }
-        if (randomQueue.length === 0) randomQueue = shuffle([...randomSlides]);
+
+        // El mazo ya está barajado para esta vuelta; shift() no puede fallar
+        // porque `index` nunca supera `cycleLength` sin pasar por el reinicio.
         const [src, alt] = randomQueue.shift();
+        index++;
         return { src, mobileSrc: null, alt };
     }
 
     // Precarga en segundo plano para que el fundido no muestre huecos.
     const warmup = new Image();
-    const first = fixedSlides[0];
     function warmupNext() {
-        const peek = index < fixedSlides.length ? fixedSlides[index][0] : randomQueue[0][0];
+        const cycleLength = fixedSlides.length + randomSlides.length;
+        // Si la vuelta terminó, el siguiente será la posición 0 del ciclo nuevo.
+        const peek = index >= cycleLength
+            ? fixedSlides[0][0]
+            : (index < fixedSlides.length ? fixedSlides[index][0] : randomQueue[0][0]);
         warmup.src = toWebP(peek);
     }
     warmupNext();

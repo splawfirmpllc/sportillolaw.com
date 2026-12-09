@@ -1,0 +1,54 @@
+# ══════════════════════════════════════════════════════════════════
+# sportillolaw.com — repo standalone (GitHub Pages)
+#
+# REGLA DE ORO: este directorio NO es un repo git propio. Se publica con
+# rsync hacia /tmp/splaw-pages, que es el único clon con remoto a
+# https://github.com/splawfirmpllc/sportillolaw.com.git
+#
+#   rsync -a --delete --exclude='.git' \
+#     /home/debian/_asis/src/websites/sportillolaw.com/ /tmp/splaw-pages/
+#
+# Nunca ejecutes `git add .` desde /home/debian/_asis para este sitio:
+# la raíz del monorepo se llevaría legal_stack/, .cline/ y src/ (260 MiB).
+# ══════════════════════════════════════════════════════════════════
+
+# ── Residuos de sistema y editor (jamás se publican) ──
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+*~
+*.swp
+
+# ── Logs y temporales ──
+*.log
+*.tmp
+*.bak
+*.orig
+
+# ── Dependencias y salidas de build (el sitio se sirve ya compilado) ──
+node_modules/
+vendor/
+.npm/
+.cache/
+*_files/
+
+# ── Entornos locales ──
+.env
+.env.*
+!.env.example
+
+# ── NUNCA ignorar el sitio publicado ──
+# El sitio son archivos estáticos que deben viajar completos al repo:
+#   index.html · index-ES.html · privacy.html · privacidad.html
+#   terms.html · terms-ES.html · README.md · CNAME · 404.html
+#   images/** · assets/css/** · assets/js/** · assets/fonts/**
+# Si añades una exclusión nueva, comprueba antes con:
+#   git -C /tmp/splaw-pages status --ignored
+#
+# OJO con assets/sass/: es la FUENTE del CSS (no se publica al navegador
+# pero sí se versiona para poder recompilar main.css). No la excluyas.
