@@ -30,11 +30,27 @@ Sitio web corporativo bilingüe (EN/ES) de **SP LAW FIRM PLLC**, despacho legal 
 - `index.html` · `index-ES.html`: páginas principales (EN/ES).
 - `privacy.html` · `privacidad.html`: Avisos de Privacidad.
 - `terms.html` · `terms-ES.html`: Términos y Condiciones.
-- `robots.txt`, `sitemap.xml`, `CNAME`, `manifest.json`, `browserconfig.xml`, `.nojekyll`.
-- `/docs`: documentación técnica.
+- `robots.txt`, `sitemap.xml`, `manifest.json`, `browserconfig.xml`, `.nojekyll`.
 
 ## 🚀 Despliegue
-Sitio estático desplegable en **GitHub Pages** con dominio propio (`CNAME` → `sportillolaw.com`). El archivo `.nojekyll` desactiva el procesamiento de Jekyll para servir los archivos tal cual.
+Sitio estático servido desde **GitHub Pages**:
+<https://splawfirmpllc.github.io/sportillolaw.com/index.html>
+
+El archivo `.nojekyll` desactiva el procesamiento de Jekyll para servir los
+archivos tal cual.
+
+> **Dominio personalizado: pendiente.** No hay `CNAME` en este repo (se retiró el
+> 2026-12-09) para que el sitio se sirva sólo por la URL de `github.io` mientras
+> se aprueban las actualizaciones. El DNS de `sportillolaw.com` sigue apuntando
+> al hosting anterior. Cuando se apruebe: restaurar `CNAME` con
+> `sportillolaw.com`, cambiar los `A` del ápice a las cuatro IPs de GitHub
+> Pages, poner `www` como `CNAME` a `splawfirmpllc.github.io` y activar
+> **Enforce HTTPS**. Los comandos exactos están en
+> `config/docs/comandos.md` §7.5 del monorepo `_asis`.
+
+> ⚠️ **Este directorio no es un repo git propio.** Se publica por `rsync` a un
+> clon aparte; ejecutar `git add` desde aquí operaría sobre el monorepo
+> `_asis`. Ver el encabezado de `.gitignore`.
 
 ## 📝 Créditos
 - **Desarrollo:** Alán Meza Chávez
