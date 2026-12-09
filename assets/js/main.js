@@ -10,11 +10,20 @@ document.getElementById('year').textContent = new Date().getFullYear();
 		$wrapper = $('#wrapper');
 
 	// Play initial animations on page load.
+	// El logo tiene su propio disparador (ver startLogoAnimation más abajo), así
+	// que aquí se libera `is-preload` sin esperar al evento `load`: si un tercero
+	// (GTM, Calendly, una fuente) tarda, todo se quedaba bloqueado.
 		$window.on('load', function() {
 			window.setTimeout(function() {
 				$body.removeClass('is-preload');
 			}, 100);
 		});
+
+		// Respaldo: si `load` no dispara (recursos de terceros colgados), se
+		// libera de todos modos para que el logo y el carrusel arranquen.
+		window.setTimeout(function() {
+			$body.removeClass('is-preload');
+		}, 2500);
 
 	// Tweaks/fixes.
 
@@ -146,6 +155,7 @@ $('.scrolly').scrolly({
 document.addEventListener('DOMContentLoaded', function() {
 	const heroSection = document.getElementById('hero-section');
 	let animationPhase = 1;
+	let logoAnimationStarted = false;
 
 	// Animación del logo: entrada atenuada -> pausa (cuadrado balanceándose) -> fundido de salida -> pausa oculta
 	// Duraciones alineadas con las transiciones CSS (ver .logo-animation-* en main.css).
@@ -185,7 +195,34 @@ document.addEventListener('DOMContentLoaded', function() {
 			setTimeout(cycleLogoAnimation, 1500);
 		}
 	}
-	setTimeout(cycleLogoAnimation, 500);
+
+	// El ciclo debe empezar CUANDO el logo puede animarse. `body.is-preload`
+	// apaga todas las animaciones (!important) hasta que termina window.load
+	// (GTM + Calendly + imágenes). Si se lanzaba antes, la fase de entrada se
+	// consumía en vano y el logo parecía congelado varios segundos.
+	function startLogoAnimation() {
+		if (logoAnimationStarted) return;
+		logoAnimationStarted = true;
+		cycleLogoAnimation();
+	}
+
+	// Se arranca con la retirada de `is-preload` (main.js, arriba) o, si por
+	// cualquier motivo la clase ya no estuviera, en el load como respaldo.
+	if (!document.body.classList.contains('is-preload')) {
+		startLogoAnimation();
+	} else {
+		const preloadWatcher = new MutationObserver(function() {
+			if (!document.body.classList.contains('is-preload')) {
+				preloadWatcher.disconnect();
+				startLogoAnimation();
+			}
+		});
+		preloadWatcher.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+		// Respaldo: nunca más de 1.5s tras window.load.
+		window.addEventListener('load', function() {
+			setTimeout(startLogoAnimation, 300);
+		}, { once: true });
+	}
 
 	// === CARRUSEL DEL HERO: ORDEN FIJO (Capitolio -> CDMX) + ALEATORIO ===
 	// Ciclo completo, idéntico en cada vuelta:
@@ -199,9 +236,13 @@ document.addEventListener('DOMContentLoaded', function() {
     const container = document.querySelector('.hero-carousel');
     if (!container) return;
 
-    const slide = container.querySelector('img');
+    // `let` y no `const`: en cada cruce la capa visible pasa a ser el clon nuevo.
+    let slide = container.querySelector('img');
     if (!slide) return;
 
+    // Ya no hay <picture> en el hero (ver comentario en index.html). Se dejan las
+    // referencias por compatibilidad: si alguien las reintroduce, el código sigue
+    // funcionando sin tocar nada más.
     const picture = slide.closest('picture');
     const source = picture ? picture.querySelector('source') : null;
 
@@ -313,37 +354,107 @@ document.addEventListener('DOMContentLoaded', function() {
             // Sin variante móvil: se retira el `srcset` del <source> para que el
             // <img> use su propio `src` (si se dejara una ruta móvil fija, el
             // navegador la elegiría también en escritorio y se vería borroso).
-            if (useMobile) {
-                source.setAttribute('srcset', data.mobileSrc);
-            } else if (data.mobileSrc) {
+            if (data.mobileSrc) {
                 source.setAttribute('srcset', data.mobileSrc);
             } else {
                 source.removeAttribute('srcset');
             }
         }
 
-        slide.classList.remove('active');
-        slide.alt = data.alt;
+        // En móvil se usa la variante vertical cuando existe; en escritorio,
+        // siempre la versión 2400x1350 (evita el recorte y el pixelado).
+        const chosen = useMobile ? data.mobileSrc : data.src;
+        const nextSrc = toWebP(chosen);
 
-        const swap = () => {
-            // En móvil se usa la variante vertical cuando existe; en escritorio,
-            // siempre la versión 2400x1350 (evita el recorte y el pixelado).
-            const chosen = useMobile ? data.mobileSrc : data.src;
-            slide.src = toWebP(chosen);
-            // Red de seguridad: si el WebP faltara, se vuelve al PNG original.
-            slide.onerror = function () {
-                slide.onerror = null;
-                slide.src = chosen;
+        // FUNDIDO CRUZADO CON DOS CAPAS. Antes se usaba una sola capa y había que
+        // bajar su opacidad a 0 durante 1 s antes de cambiar el src: ese era el
+        // "frame negro" (se veía el fondo del contenedor).
+        // Regla: la capa nueva se inserta SIN `active` (opacity 0), se fuerza
+        // reflow y sólo entonces se activa, para que la transición tenga de dónde
+        // arrancar. La saliente no pierde `active` hasta que la nueva está lista,
+        // así nunca se ve el fondo entre las dos.
+        function activate() {
+            const outgoing = slide;
+
+            const incoming = document.createElement('img');
+            incoming.alt = data.alt;
+            incoming.decoding = 'async';
+            incoming.onerror = function () {
+                incoming.onerror = null;
+                incoming.src = chosen;
             };
-            slide.classList.add('active');
-            warmupNext();
-        };
+            incoming.src = nextSrc;
+            container.appendChild(incoming);
 
-        // 1s de fundido (coincide con la transición CSS de .hero-carousel img)
-        window.setTimeout(swap, 1000);
+            // Estado inicial (opacity 0) registrado antes de activar.
+            void incoming.offsetWidth;
+
+            const reveal = function () {
+                requestAnimationFrame(function () {
+                    incoming.classList.add('active');
+                    outgoing.classList.remove('active');
+                    slide = incoming;
+                    // El fondo desenfocado acompaña al cambio de fotografía.
+                    const stage = container.parentNode;
+                    if (stage && stage.style) stage.style.setProperty('--hero-bg', 'url("' + nextSrc + '")');
+                    warmupNext();
+                });
+            };
+
+            if (incoming.complete && incoming.naturalWidth > 0) {
+                reveal();
+            } else {
+                incoming.addEventListener('load', reveal, { once: true });
+            }
+
+            // La capa saliente se retira al terminar el cruce (1 s).
+            window.setTimeout(function () {
+                if (outgoing.parentNode) outgoing.parentNode.removeChild(outgoing);
+            }, 1100);
+        }
+
+        // Se espera a que la imagen esté decodificada: si tarda, el fundido espera;
+        // si ya está en caché, arranca de inmediato (antes había un setTimeout ciego).
+        function swap() {
+            // Misma imagen que ya se muestra (primer fundido desde el <img> del
+            // HTML): no se reasigna el src, así no hay repintado ni parpadeo.
+            if (slide.getAttribute('src') === nextSrc && slide.complete && slide.naturalWidth > 0) {
+                slide.classList.add('active');
+                slide.alt = data.alt;
+                const stage = container.parentNode;
+                if (stage && stage.style) stage.style.setProperty('--hero-bg', 'url("' + nextSrc + '")');
+                warmupNext();
+                return;
+            }
+
+            activate();
+        }
+
+        swap();
     }
 
-    window.setInterval(rotate, 5500);
+    // El intervalo arranca cuando el documento está listo (`load`), con un tope
+    // de 2.5 s: mientras GTM y Calendly cargan el hilo está ocupado y el primer
+    // cambio se percibía congelado, pero un recurso de terceros colgado no debe
+    // dejar el carrusel detenido (el logo se libera al mismo tiempo).
+    function startCarousel() {
+        rotate();
+        window.setInterval(rotate, 5500);
+    }
+
+    if (document.readyState === 'complete') {
+        window.setTimeout(startCarousel, 0);
+    } else {
+        let carouselStarted = false;
+        const bootCarousel = function () {
+            if (carouselStarted) return;
+            carouselStarted = true;
+            startCarousel();
+        };
+        window.addEventListener('load', bootCarousel, { once: true });
+        window.setTimeout(bootCarousel, 2500);
+    }
+
 })();
 
 

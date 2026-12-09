@@ -112,8 +112,12 @@
 		background: _palette(bg);
 
 		// Stops initial animations until page loads.
+		// El bloqueo NO debe tocar el hero: si `load` se retrasa (GTM, Calendly,
+		// imágenes) el logo y el carrusel quedaban congelados varios segundos.
+		// Mismo selector que assets/css/main.css (mantener ambos en sync).
 			&.is-preload {
-				*, *:before, *:after {
+				:not(#hero-section):not(#hero-section *):not(.hero-carousel):not(.hero-carousel *):not(.animated-logo-wrapper):not(.animated-logo-wrapper *):before,
+				:not(#hero-section):not(#hero-section *):not(.hero-carousel):not(.hero-carousel *):not(.animated-logo-wrapper):not(.animated-logo-wrapper *) {
 					@include vendor('animation', 'none !important');
 					@include vendor('transition', 'none !important');
 				}

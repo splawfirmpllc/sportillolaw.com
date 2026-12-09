@@ -80,7 +80,12 @@ input, select, textarea {
 		background: #fff;
 	}
 
-		body.is-preload *, body.is-preload *:before, body.is-preload *:after {
+		/* El bloqueo de `is-preload` sirve para las transiciones de entrada de
+		   la plantilla, pero NO debe tocar el hero: si el evento `load` se
+		   retrasa (GTM, Calendly, imágenes), el logo y el carrusel quedaban
+		   congelados varios segundos. Excluidos: hero, logo animado y carrusel. */
+		body.is-preload :not(#hero-section):not(#hero-section *):not(.hero-carousel):not(.hero-carousel *):not(.animated-logo-wrapper):not(.animated-logo-wrapper *):before,
+		body.is-preload :not(#hero-section):not(#hero-section *):not(.hero-carousel):not(.hero-carousel *):not(.animated-logo-wrapper):not(.animated-logo-wrapper *) {
 			-moz-animation: none !important;
 			-webkit-animation: none !important;
 			-ms-animation: none !important;
@@ -3513,7 +3518,27 @@ input, select, textarea {
     height: 70vh; /* Altura del 70% de la ventana */
     max-height: 600px; /* Altura máxima para pantallas grandes */
     overflow: hidden;
-	background: #000; /* para ver si el contenedor está visible */
+    background-color: #0d0d0d;
+    /* Tira de 100 px con la fotografía de entrada: es el placeholder desenfocado
+       que pinta el hero mientras llega el WebP de 561 KB (unos 2.5 s en local). */
+    background-image: var(--hero-bg, url("../images/banner/pexels-cristianloayza-39720751-blur.webp"));
+    background-size: cover;
+    background-position: center;
+}
+/* Fondo del hero: la misma fotografía, desenfocada y oscurecida.
+   Evita que el recorte del `object-fit: cover` y el arranque (antes de que la
+   primera capa esté visible) se vean como un marco negro. El JS actualiza
+   --hero-bg en cada cambio de imagen. */
+.carousel-container::before {
+    content: "";
+    position: absolute;
+    inset: -24px;
+    background-image: var(--hero-bg, url("../images/banner/pexels-cristianloayza-39720751-blur.webp"));
+    background-size: cover;
+    background-position: center;
+    filter: blur(18px) brightness(0.5);
+    z-index: 0;
+    pointer-events: none;
 }
 
 /* Estilo del Carrusel */
@@ -3550,6 +3575,9 @@ input, select, textarea {
     height: 100%;
     display: block;
 }
+/* El hero se anima SÓLO con el fundido cruzado de opacity del JS.
+   (Antes había aquí una animación `heroImageIn` y un `background: #000` en el
+   contenedor: entre las dos cosas el hero se pintaba en negro al arrancar.) */
 .hero-carousel img {
     position: absolute;
     top: 0;
@@ -3558,11 +3586,18 @@ input, select, textarea {
     height: 100%;
     object-fit: cover;
     object-position: center;
+    /* Estado base: invisible hasta que el JS confirma que está decodificada
+       (la primera capa la activa el propio script en su primer `rotate()`). */
     opacity: 0;
+    /* capa base: la imagen saliente queda debajo */
+    z-index: 1;
     transition: opacity 1s ease-in-out;
 }
 .hero-carousel img.active {
-    opacity: 1 !important;
+    opacity: 1;
+    /* la imagen entrante queda encima, así el fundido es un cruce entre
+       las dos fotografías y nunca deja ver el fondo del contenedor */
+    z-index: 2;
 }
 
 /* Velo radial: oscurece el centro lo justo para que el monograma blanco
@@ -3745,6 +3780,13 @@ input, select, textarea {
     animation: swing-random 5s ease-in-out infinite;
     transform-origin: center;
 }
+
+/* El logo debe sobrevivir al bloqueo de `is-preload`: esa clase apaga las
+   animaciones de la plantilla con `!important` hasta que termina `window.load`
+   (que espera GTM y Calendly). Antes la entrada del logo arrancaba en
+   DOMContentLoaded, chocaba con el bloqueo y se daba por consumida: de ahí el
+   "entra muy lento". El hero ya está excluido del bloqueo (ver arriba), así
+   que la animación corre con normalidad desde el primer momento. */
 
 /* Accesibilidad: sin movimiento si el usuario lo solicita */
 @media (prefers-reduced-motion: reduce) {

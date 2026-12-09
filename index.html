@@ -12,7 +12,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 	<title>SP LAW FIRM PLLC | U.S. Business &amp; Immigration Specialists</title>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<link rel="stylesheet" href="assets/css/main.css">
+	<link rel="stylesheet" href="assets/css/main.css?v=20260912">
 	<meta name="description" content="SP Law Firm PLLC, based in Washington, D.C., provides tailored U.S. business and immigration legal strategies: work and investment visas, green cards, student visas and global mobility.">
 	<meta name="robots" content="index, follow">
 	<link rel="canonical" href="https://sportillolaw.com/">
@@ -119,21 +119,20 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 			<section id="hero-section">
 				<div class="carousel-container">
     <div class="hero-carousel">
-        <picture>
-            <!-- WebP: same resolution (2400x1350) at ~1/8 the weight -->
-            <source type="image/webp" media="(max-width: 736px)"
-                    srcset="images/banner/pexels-cristianloayza-39720751-mobile.webp">
-            <source type="image/webp"
-                    srcset="images/banner/pexels-cristianloayza-39720751.webp">
-            <!-- Art direction: on mobile the vertical version (1200x1800) is used -->
-            <source media="(max-width: 736px)"
-                    srcset="images/banner/pexels-cristianloayza-39720751-mobile.png">
-            <!-- Desktop: native 2400x1350 avoids rescaling (and pixelation) on large and retina screens -->
-            <img src="images/banner/pexels-cristianloayza-39720751.png"
-                 alt="United States Capitol in Washington, D.C."
-                 width="2400" height="1350"
-                 fetchpriority="high" decoding="async" class="active">
-        </picture>
+        <!-- Sin <picture>: el carrusel intercambia el src del mismo <img> y un
+             <source srcset> fijo dentro de <picture> se impondría siempre sobre él
+             (el Capitolio nunca cambiaba de imagen). El script elige WebP con
+             respaldo a PNG y, en móvil, la variante vertical (1200x1800). -->
+        <!-- WebP: 2400x1350 a ~1/8 del peso (561 KB frente a 3.9 MB del PNG). El
+             hero arranca con un placeholder desenfocado de 1 KB (::before del
+             contenedor) y revela esta imagen en cuanto está decodificada. -->
+        <img src="images/banner/pexels-cristianloayza-39720751.webp"
+             alt="United States Capitol in Washington, D.C."
+             width="2400" height="1350"
+             fetchpriority="high" decoding="async"
+             data-mobile-src="images/banner/pexels-cristianloayza-39720751-mobile.webp"
+             data-fallback="images/banner/pexels-cristianloayza-39720751.png"
+             onerror="this.onerror=null;this.src='images/banner/pexels-cristianloayza-39720751.png'">
     </div>
 
 					<!-- Logo Animado (Superpuesto sobre el carrusel) -->
@@ -424,6 +423,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 	<script src="assets/js/browser.min.js"></script>
 	<script src="assets/js/breakpoints.min.js"></script>
 	<script src="assets/js/util.js"></script>
-	<script src="assets/js/main.js"></script>
+	<script src="assets/js/main.js?v=20260912"></script>
 </body>
 </html>
