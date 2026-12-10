@@ -4221,6 +4221,10 @@ ul.icons li a.icon:hover,
 #titleBar .title {
     display: flex;
     align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0 80px;          /* deja libre la hamburguesa de la derecha */
+    box-sizing: border-box;
 }
 
 #titleBar .title .mini-monogram {
