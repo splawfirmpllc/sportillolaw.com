@@ -3600,13 +3600,14 @@ input, select, textarea {
     z-index: 2;
 }
 
-/* Velo radial: oscurece el centro lo justo para que el monograma blanco
-   mantenga contraste sobre cualquier fotografía, incluida la del Capitolio.
-   Es simétrico y muy tenue para no alterar la lectura de la imagen. */
+/* Velo radial: da peso al centro para que el monograma menta mantenga
+   contraste sobre cualquier fotografía (claras incluidas).
+   Va DEBAJO del logo (z-index 3 < 5), así nunca lo oscurece ni lo tapa. */
 .carousel-container::after {
     content: "";
     position: absolute;
     inset: 0;
+    z-index: 3;
     pointer-events: none;
     background: radial-gradient(
         ellipse at center,
@@ -3620,19 +3621,53 @@ input, select, textarea {
 
 
 
-/* Contenedor del Logo Animado */
+/* Contenedor del Logo Animado.
+   IMPORTANTE: z-index por ENCIMA de las capas del carrusel (1 y 2) y del velo
+   radial (::after). Sin él, el logo quedaba `auto` (debajo de las fotos) y cada
+   imagen nueva, al entrar con opacity 0 -> 1, lo tapaba: se veía "desvanecerse"
+   en cada cambio. Con z-index alto el menta queda siempre por encima. */
 .animated-logo-wrapper {
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
+    z-index: 5;
     pointer-events: none; /* Para que no interfiera con clics */
+    /* El menta sobre foto clara necesita peso: una sombra suave separa el
+       trazo del fondo sin cambiar el color de marca. */
+    filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.45));
 }
 
 #animated-logo {
     max-width: 90%;
     height: auto;
     max-height: 400px;
+}
+
+/* Refuerzo de legibilidad del monograma menta sobre foto:
+   el cuadro (sólo el cuadro, no las letras) gana un halo oscuro y un poco
+   más de grosor. El COLOR de marca no cambia: sigue siendo #50B4B2. */
+#animated-logo #box {
+    stroke-width: 14;
+    filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.55));
+}
+
+/* Las letras SP, además del degradado menta, llevan un contorno fino oscuro
+   que las separa de fondos claros sin alterar su relleno. */
+#animated-logo #S,
+#animated-logo #P,
+#animated-logo #L,
+#animated-logo #A,
+#animated-logo #W,
+#animated-logo #F,
+#animated-logo #I,
+#animated-logo #R,
+#animated-logo #M,
+#animated-logo #P_1_,
+#animated-logo #L_1_,
+#animated-logo #L_2_,
+#animated-logo #C {
+    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.6));
 }
 
 /* Estado inicial por CSS (antes estaba en atributos style del SVG):
