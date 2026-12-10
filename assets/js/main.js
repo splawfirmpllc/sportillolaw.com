@@ -199,22 +199,17 @@ document.addEventListener('DOMContentLoaded', function() {
 		visibleTimer = outTimer = hideTimer = null;
 	}
 
-	// --- Barrido del degradado --------------------------------------------
-	// El movimiento lo hace el propio SVG con <animateTransform> sobre
-	// `gradientTransform` (ver index.html). Es SMIL nativo: lo interpola el
-	// navegador, es continuo y no requiere un setAttribute por frame, que era
-	// lo que provocaba los tirones. Desde aquí sólo se arranca y se detiene.
-
-	function setGradientSweep(activo) {
-		const anim = document.getElementById('logoMintSweep');
-		if (!anim) return;
-		if (activo) {
-			if (typeof anim.beginElement === 'function') {
-				try { anim.beginElement(); } catch (e) { /* ya activa */ }
-			}
-		} else if (typeof anim.endElement === 'function') {
-			try { anim.endElement(); } catch (e) { /* ya detenida */ }
-		}
+	// --- Flujo del degradado (lava lamp) ----------------------------------
+	// La animación vive en el SVG (#logoMintFlow). Se arranca al entrar en
+	// reposo y se reinicia en cada vuelta: con begin="indefinite" el navegador
+	// no la adelanta, así nunca se queda parada al principio.
+	function reiniciarFlujo() {
+		const anim = document.getElementById('logoMintFlow');
+		if (!anim || typeof anim.beginElement !== 'function') return;
+		try {
+			anim.endElement();
+			anim.beginElement();
+		} catch (e) { /* sin soporte SMIL: el relleno queda estático */ }
 	}
 
 	function cycleLogoAnimation() {
@@ -231,15 +226,14 @@ document.addEventListener('DOMContentLoaded', function() {
 			heroSection.classList.add('logo-animation-rest');
 			animationPhase = 3;
 
+			// El logo ya está formado: arranca el flujo del degradado.
+			reiniciarFlujo();
+
 			// El fundido de salida debe TERMINAR antes de que acabe la última
 			// fotografía. Se descuenta lo ya transcurrido (entrada) y el fade,
 			// y se deja un margen para que no choque con el reinicio.
 			const elapsed = LOGO_IN_MS;
 			const restMs = cycleLength * SLIDE_MS - elapsed - LOGO_FADE_MS - LOGO_OUT_MARGIN_MS;
-
-			// El logo ya está formado: el degradado empieza a desplazarse dentro
-			// de las letras. Un barrido cada ~33 s da dos por vuelta.
-			setGradientSweep(true);
 
 			outTimer = window.setTimeout(cycleLogoAnimation, Math.max(1000, restMs));
 		} else if (animationPhase === 3) {
@@ -252,8 +246,6 @@ document.addEventListener('DOMContentLoaded', function() {
 		} else if (animationPhase === 4) {
 			// 4) OCULTO hasta que arranque la siguiente vuelta. No se programa
 			//    nada: la entrada la dispara el propio reinicio del carrusel.
-			//    El barrido se detiene para no gastar CPU con el logo oculto.
-			setGradientSweep(false);
 			heroSection.classList.remove('logo-animation-active', 'logo-animation-rest', 'logo-animation-out');
 			animationPhase = 1;
 		}
@@ -263,7 +255,6 @@ document.addEventListener('DOMContentLoaded', function() {
 	// Capitolio). Así su entrada siempre coincide con la primera imagen.
 	function startLogoAnimation() {
 		clearLogoTimers();
-		setGradientSweep(false);
 		animationPhase = 1;
 		cycleLogoAnimation();
 	}

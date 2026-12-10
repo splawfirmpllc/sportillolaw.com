@@ -12,7 +12,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 	<title>SP LAW FIRM PLLC | Especialistas en Negocios e Inmigración en EE. UU.</title>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<link rel="stylesheet" href="assets/css/main.css?v=20260917">
+	<link rel="stylesheet" href="assets/css/main.css?v=20260918">
 	<meta name="description" content="SP Law Firm PLLC, con sede en Washington, D.C., ofrece estrategias legales a la medida en negocios e inmigración en EE. UU.: visas de trabajo e inversión, residencia permanente, visas de estudiante y movilidad global.">
 	<meta name="robots" content="index, follow">
 	<link rel="canonical" href="https://sportillolaw.com/index-ES.html">
@@ -142,22 +142,25 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 							     degradado claro #50B4B2 -> #D2F2E9. Se aplican sólo al
 							     color; proporción, trazo y posición quedan intactos. -->
 							<defs>
-								<linearGradient id="logoMint" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="2" y2="2">
-									<!-- El degradado mide 2 unidades de ancho y se desplaza una unidad
-									     completa: al repetirse, el ciclo nunca salta. El movimiento lo
-									     interpola el navegador (SMIL), así que es continuo y fluido. -->
+								<linearGradient id="logoMint" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="2" y2="2" gradientTransform="translate(0 0)">
+									<!-- Flujo tipo lava lamp: el degradado se desliza de ida y vuelta.
+									     La interpolacion la hace el navegador (SMIL): es ligera y, al ser
+									     un vaiven, nunca hay salto al cerrar el ciclo. -->
 									<stop offset="0" stop-color="#50B4B2"></stop>
-									<stop offset="0.275" stop-color="#B7EADC"></stop>
-									<stop offset="0.5" stop-color="#D2F2E9"></stop>
-									<stop offset="0.775" stop-color="#B7EADC"></stop>
-									<stop offset="1" stop-color="#50B4B2"></stop>
-									<stop offset="1.275" stop-color="#B7EADC"></stop>
-									<stop offset="1.5" stop-color="#D2F2E9"></stop>
-									<stop offset="1.775" stop-color="#B7EADC"></stop>
-									<stop offset="2" stop-color="#50B4B2"></stop>
-									<animateTransform id="logoMintSweep" attributeName="gradientTransform"
-										type="translate" from="0 0" to="1 0"
-										dur="33s" repeatCount="indefinite" />
+									<stop offset="0.2" stop-color="#B7EADC"></stop>
+									<stop offset="0.4" stop-color="#D2F2E9"></stop>
+									<stop offset="0.6" stop-color="#B7EADC"></stop>
+									<stop offset="0.8" stop-color="#50B4B2"></stop>
+									<stop offset="1" stop-color="#B7EADC"></stop>
+									<stop offset="1.2" stop-color="#D2F2E9"></stop>
+									<stop offset="1.4" stop-color="#B7EADC"></stop>
+									<stop offset="1.6" stop-color="#50B4B2"></stop>
+									<stop offset="1.8" stop-color="#B7EADC"></stop>
+									<stop offset="2" stop-color="#D2F2E9"></stop>
+									<animateTransform id="logoMintFlow" attributeName="gradientTransform" type="translate"
+										values="0 0; 1 0; 0 0" keyTimes="0; 0.5; 1"
+										calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"
+										dur="3s" repeatCount="indefinite" begin="indefinite" />
 								</linearGradient>
 							</defs>
 							<rect id="box" x="106" y="341" style="fill:none;stroke:#50B4B2;stroke-width:12; transform: translateX(-100px);" width="318" height="318"></rect>
@@ -448,6 +451,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 	<script src="assets/js/browser.min.js"></script>
 	<script src="assets/js/breakpoints.min.js"></script>
 	<script src="assets/js/util.js"></script>
-	<script src="assets/js/main.js?v=20260917"></script>
+	<script src="assets/js/main.js?v=20260918"></script>
 </body>
 </html>
