@@ -4207,11 +4207,28 @@ ul.icons li a.icon:hover,
 }
 
 /* Elemento de marca: barra menta bajo el logo del menú */
+/* Cubre el panel (#header #logo a) y la barra superior (#titleBar .title a),
+   que clona el contenido de #logo por JS y por tanto NO hereda reglas de #header. */
+#titleBar .title a,
 #header .logo,
 #header #logo a {
-    border-bottom: none;
-    box-shadow: none;
+    border-bottom: 0 !important;
+    box-shadow: none !important;
     text-decoration: none !important;
+}
+
+/* En la barra superior el título era display:block: alinear icono y texto */
+#titleBar .title {
+    display: flex;
+    align-items: center;
+}
+
+#titleBar .title .mini-monogram {
+    flex: 0 0 auto;
+    width: 53px;
+    height: 53px;
+    margin-right: 10px;
+    vertical-align: middle;
 }
 
 /* === Encabezado del panel: logo centrado y desvinculado del lema === */
