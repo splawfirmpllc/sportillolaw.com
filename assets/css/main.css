@@ -3863,10 +3863,10 @@ input, select, textarea {
    grande del hero está a la vista (lo controla main.js con IntersectionObserver). */
 .mini-monogram {
     display: inline-block;
-    width: 1.35em;
-    height: 1.35em;
-    margin-right: 0.45em;
-    vertical-align: -0.28em;
+    width: 1.75em;   /* más grande: se lee en la barra oscura */
+    height: 1.75em;
+    margin-right: 0.5em;
+    vertical-align: -0.42em;
     overflow: hidden;
     transition: opacity 0.35s ease, transform 0.35s ease;
 }
