@@ -3652,6 +3652,58 @@ input, select, textarea {
     filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.55));
 }
 
+/* --- FLARE DE JOYERÍA (destello) ---
+   Un hilo de luz blanco tenue recorre el monograma: se duplican las letras SP
+   (grupo #logo-shine) rellenas con el degradado `logoShine` y se anima su
+   opacidad. Es un REALCE sobre el menta de marca, nunca un cambio de color:
+   las letras reales conservan #50B4B2 -> #D2F2E9.
+
+   La animación sólo corre mientras la sección está en reposo
+   (.logo-animation-rest). El JS lanza DOS pasadas por vuelta del carrusel
+   añadiendo y quitando la clase `logo-flare`. */
+#animated-logo #logo-shine {
+    opacity: 0;
+    /* El translateX del destello se mide respecto al propio SVG y no al
+       viewport, para que el hilo recorra el monograma y no se escape. */
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+/* Los paths del brillo heredan la animación de entrada desde las reglas
+   generales (#animated-logo #S, ...); aquí se anula. Sin esto, su
+   `animation-fill-mode: both` se queda con la opacidad y el destello no enciende. */
+#animated-logo #logo-shine,
+#animated-logo #logo-shine path {
+    animation: none;
+}
+
+#animated-logo #logo-shine path {
+    fill-opacity: 0;
+    transition: fill-opacity 0.5s ease-in-out;
+}
+
+/* Un destello: el hilo de luz recorre el monograma en diagonal mientras sube
+   de intensidad y se apaga. El desplazamiento es corto y el halo muy suave:
+   joyería fina, no un reflejo de escaparate. */
+@keyframes logoFlarePass {
+    0%   { opacity: 0;    transform: translateX(-14px); }
+    20%  { opacity: 0.95; }
+    50%  { opacity: 1;    transform: translateX(0); }
+    80%  { opacity: 0.85; }
+    100% { opacity: 0;    transform: translateX(14px); }
+}
+
+/* El halo del destello: un resplandor blanco-manta que sólo aparece mientras
+   se enciende la pasada. */
+.logo-animation-rest.logo-flare #animated-logo #logo-shine {
+    animation: logoFlarePass 1.4s ease-in-out both;
+    filter: drop-shadow(0 0 8px rgba(210, 242, 233, 0.85));
+}
+
+.logo-animation-rest.logo-flare #animated-logo #logo-shine path {
+    fill-opacity: 1;
+}
+
 /* Las letras SP, además del degradado menta, llevan un contorno fino oscuro
    que las separa de fondos claros sin alterar su relleno. */
 #animated-logo #S,
@@ -3825,6 +3877,17 @@ input, select, textarea {
 
 /* Accesibilidad: sin movimiento si el usuario lo solicita */
 @media (prefers-reduced-motion: reduce) {
+    /* El destello es decorativo: con movimiento reducido no se muestra. */
+    #animated-logo #logo-shine,
+    .logo-animation-rest.logo-flare #animated-logo #logo-shine {
+        animation: none !important;
+        opacity: 0 !important;
+    }
+    #animated-logo #logo-shine path {
+        fill-opacity: 0 !important;
+        transition: none !important;
+    }
+
     .logo-animation-active #box,
     .logo-animation-active #S,
     .logo-animation-active #P,

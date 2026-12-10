@@ -171,6 +171,13 @@ document.addEventListener('DOMContentLoaded', function() {
 	// Fundido de salida (coincide con logoFadeOut del CSS).
 	const LOGO_FADE_MS = 750;
 
+	// Destello de joyería: dos pasadas por vuelta, dentro de la fase de reposo.
+	// 1400 ms coincide con la animación `logoFlarePass` de main.css.
+	const FLARE_MS = 1400;
+	const FLARE_PASSES = 2;
+	// Espera mínima tras entrar en reposo antes del primer destello.
+	const FLARE_LEAD_MS = 900;
+
 	// Entrada del logo: entra con la primera foto y se asienta (las letras SP
 	// usan logoFadeInLeft/Right de main.css, con cascada de 60 ms).
 	function replayLogoIn() {
@@ -190,12 +197,46 @@ document.addEventListener('DOMContentLoaded', function() {
 	let visibleTimer = null;
 	let outTimer = null;
 	let hideTimer = null;
+	// Timers del destello: se limpian en cada vuelta para no acumular pasadas.
+	let flareTimers = [];
 
 	function clearLogoTimers() {
 		window.clearTimeout(visibleTimer);
 		window.clearTimeout(outTimer);
 		window.clearTimeout(hideTimer);
+		flareTimers.forEach(window.clearTimeout);
+		flareTimers = [];
 		visibleTimer = outTimer = hideTimer = null;
+		heroSection.classList.remove('logo-flare');
+	}
+
+	// Programa los destellos del reposo. Se reparten uniformemente en la ventana
+	// visible del logo, dejando aire al principio (para que se asiente la
+	// entrada) y al final (para que la salida no pise el último destello).
+	// Cada pasada se enciende y se apaga por su cuenta: si sólo se repusiera la
+	// clase, la animación se reiniciaría sin llegar a apagarse y el destello
+	// quedaría encendido hasta el final de la vuelta.
+	function scheduleFlares(restMs) {
+		const inicio = FLARE_LEAD_MS;
+		const fin = restMs - FLARE_MS - 400;
+		const usable = Math.max(0, fin - inicio);
+		if (usable <= 0) return;
+
+		for (let i = 0; i < FLARE_PASSES; i++) {
+			// Centro de cada pasada repartido en la ventana disponible.
+			const centro = inicio + usable * ((i + 1) / (FLARE_PASSES + 1));
+			const at = Math.max(0, centro - FLARE_MS / 2);
+
+			// Encendido.
+			flareTimers.push(window.setTimeout(function () {
+				heroSection.classList.add('logo-flare');
+			}, at));
+
+			// Apagado exacto al terminar la animación de esta pasada.
+			flareTimers.push(window.setTimeout(function () {
+				heroSection.classList.remove('logo-flare');
+			}, at + FLARE_MS));
+		}
 	}
 
 	function cycleLogoAnimation() {
@@ -216,8 +257,12 @@ document.addEventListener('DOMContentLoaded', function() {
 			// fotografía. Se descuenta lo ya transcurrido (entrada) y el fade,
 			// y se deja un margen para que no choque con el reinicio.
 			const elapsed = LOGO_IN_MS;
-			const remaining = cycleLength * SLIDE_MS - elapsed - LOGO_FADE_MS - LOGO_OUT_MARGIN_MS;
-			outTimer = window.setTimeout(cycleLogoAnimation, Math.max(1000, remaining));
+			const restMs = cycleLength * SLIDE_MS - elapsed - LOGO_FADE_MS - LOGO_OUT_MARGIN_MS;
+
+			// El logo ya está formado: aquí es donde corren los dos destellos.
+			scheduleFlares(restMs);
+
+			outTimer = window.setTimeout(cycleLogoAnimation, Math.max(1000, restMs));
 		} else if (animationPhase === 3) {
 			// 3) SALIDA: fundido, sin desplazamiento.
 			heroSection.classList.remove('logo-animation-active', 'logo-animation-rest');
