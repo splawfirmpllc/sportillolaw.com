@@ -1828,3 +1828,60 @@
 			}
 
 	}
+
+
+// ============================================================
+// FIRMA DE LUZ — separadores, títulos e íconos (Brand Book §5.1)
+// Versión atenuada del destello del logo, para no competir con él.
+// ============================================================
+
+hr, hr.major {
+border: 0;
+height: 2px;
+margin: 2.25em 0;
+background-image: linear-gradient(90deg, rgba(80,180,178,0) 0%, #50B4B2 18%, #B7EADC 50%, #D2F2E9 66%, #50B4B2 82%, rgba(80,180,178,0) 100%);
+background-size: 200% 100%;
+background-position: 0% 50%;
+animation: firmaLuzHr 22s linear infinite;
+}
+
+hr.major { margin: 3.375em 0; }
+
+@keyframes firmaLuzHr {
+0%   { background-position: 0% 50%; opacity: 0.55; }
+25%  { opacity: 0.75; }
+50%  { background-position: 100% 50%; opacity: 0.9; }
+75%  { opacity: 0.75; }
+100% { background-position: 0% 50%; opacity: 0.55; }
+}
+
+header.major h2 {
+position: relative;
+padding-bottom: 0.35em;
+
+&::after {
+content: "";
+position: absolute;
+left: 0;
+bottom: 0;
+width: 2.6em;
+height: 3px;
+border-radius: 2px;
+background-image: linear-gradient(90deg, #50B4B2 0%, #B7EADC 60%, #D2F2E9 100%);
+}
+}
+
+ul.feature-icons li:before {
+background: linear-gradient(135deg, #50B4B2 0%, #7FCBC6 100%);
+box-shadow: 0 2px 8px rgba(80, 180, 178, 0.25);
+transition: background 0.35s ease, box-shadow 0.35s ease;
+}
+
+ul.feature-icons li:hover:before {
+background: linear-gradient(135deg, #B7EADC 0%, #D2F2E9 100%);
+box-shadow: 0 4px 14px rgba(80, 180, 178, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+hr, hr.major { animation: none; opacity: 0.8; }
+}

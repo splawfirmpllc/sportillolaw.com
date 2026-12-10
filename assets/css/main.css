@@ -4056,3 +4056,112 @@ body.header-visible #header {
 
 
 
+
+/* ============================================================
+   FIRMA DE LUZ — extensión a separadores, títulos e íconos
+   (Brand Book §5.1). El destello completo vive en el logo del
+   hero; aquí se aplica una versión atenuada para no competir.
+   ============================================================ */
+
+/* --- SEPARADORES PRINCIPALES: degradado menta + mini destello 4/4 --- */
+hr,
+hr.major {
+    border: 0;
+    height: 2px;
+    margin: 2.25em 0;
+    /* Degradado de marca como color de la línea. */
+    background-image: linear-gradient(
+        90deg,
+        rgba(80, 180, 178, 0) 0%,
+        #50B4B2 18%,
+        #B7EADC 50%,
+        #D2F2E9 66%,
+        #50B4B2 82%,
+        rgba(80, 180, 178, 0) 100%
+    );
+    background-size: 200% 100%;
+    background-position: 0% 50%;
+    /* Mini destello: un desplazamiento lento y tenue del degradado. */
+    animation: firmaLuzHr 22s linear infinite;
+}
+
+hr.major {
+    height: 2px;
+    margin: 3.375em 0;
+}
+
+@keyframes firmaLuzHr {
+    0%   { background-position: 0% 50%;   opacity: 0.55; }
+    25%  { opacity: 0.75; }
+    50%  { background-position: 100% 50%; opacity: 0.9; }
+    75%  { opacity: 0.75; }
+    100% { background-position: 0% 50%;   opacity: 0.55; }
+}
+
+/* --- TÍTULOS DE SECCIÓN: subrayado corto menta (estático) --- */
+header.major h2 {
+    position: relative;
+    padding-bottom: 0.35em;
+}
+
+header.major h2::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 2.6em;
+    height: 3px;
+    border-radius: 2px;
+    background-image: linear-gradient(90deg, #50B4B2 0%, #B7EADC 60%, #D2F2E9 100%);
+}
+
+/* --- ÍCONOS: menta institucional --- */
+ul.feature-icons li:before {
+    background: linear-gradient(135deg, #50B4B2 0%, #7FCBC6 100%);
+    box-shadow: 0 2px 8px rgba(80, 180, 178, 0.25);
+    transition: background 0.35s ease, box-shadow 0.35s ease;
+}
+
+ul.feature-icons li:hover:before {
+    background: linear-gradient(135deg, #B7EADC 0%, #D2F2E9 100%);
+    box-shadow: 0 4px 14px rgba(80, 180, 178, 0.4);
+}
+
+/* Íconos sociales y de idioma */
+ul.icons li a.icon,
+.icon.brands,
+.icon.solid,
+a.icon {
+    transition: color 0.3s ease, border-color 0.3s ease, background-color 0.3s ease;
+}
+
+ul.icons li a.icon:hover,
+.icon.brands:hover,
+.icon.solid:hover {
+    color: #D2F2E9;
+}
+
+/* Elemento de marca: barra menta bajo el logo del menú */
+#header .logo,
+#header #logo a {
+    border-bottom: none;
+}
+
+/* --- Accesibilidad: sin movimiento, sólo color --- */
+@media (prefers-reduced-motion: reduce) {
+    hr,
+    hr.major {
+        animation: none;
+        background-position: 0% 50%;
+        opacity: 0.8;
+    }
+    ul.feature-icons li:before,
+    ul.feature-icons li:hover:before,
+    ul.icons li a.icon,
+    .icon.brands,
+    .icon.solid,
+    a.icon {
+        transition: none;
+    }
+}
+

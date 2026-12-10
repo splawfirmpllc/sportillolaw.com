@@ -100,35 +100,90 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 				color: #51b4b2;
 				text-decoration: none;
 			}
+/* === Encabezado de marca: logo pequeño dentro de la píldora ===
+   Mobile first: logo y título apilados y centrados. En pantallas
+   mayores pasan a fila, con el logo a la izquierda del título. */
+.brand-header {
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 0.65rem;
+margin: 0 0 1.5rem 0;
+padding-bottom: 1rem;
+border-bottom: 2px solid transparent;
+border-image: linear-gradient(90deg, #50B4B2 0%, #B7EADC 60%, #D2F2E9 100%) 1;
+}
 
-			/* === Animated Logo Styles (Isolated with Unique ID) === */
+.brand-header h1 {
+margin: 0;
+text-align: center;
+line-height: 1.25;
+}
 
-			#privacy-logo-container {
-				text-align: center;
-				padding: 20px 0;
-			}
+/* Logo pequeño: proporcional al título (1.03em ≈ su altura de línea). */
+#privacy-logo-container {
+padding: 0;
+margin: 0;
+text-align: center;
+line-height: 0;
+flex: 0 0 auto;
+}
 
-			#privacy-logo-container .avatar-svg-wrapper {
-				display: inline-block;
-				width: 300px;
-				height: 300px;
-				overflow: hidden;
-                margin-bottom: none;
-			}
+#privacy-logo-container .avatar-svg-wrapper {
+display: block;
+width: 2.6em;
+height: 2.6em;
+overflow: hidden;
+}
 
-			#privacy-logo-container svg {
-				display: block;
-				width: 100%;
-				height: auto;
-			}
+#privacy-logo-container svg {
+display: block;
+width: 100%;
+height: 100%;
+}
 
-			#privacy-logo-container rect {
-				animation: swing-random 5s ease-in-out infinite;
-				transform-origin: center;
-			}
+/* Balanceo suave: menor amplitud y más lento que en el hero. */
+#privacy-logo-container rect {
+animation: swing-soft 9s ease-in-out infinite;
+transform-origin: center;
+}
 
-			@keyframes swing-random {
-				0% { transform: rotate(-10deg); }
+@keyframes swing-soft {
+0%   { transform: rotate(-4deg); }
+25%  { transform: rotate(6deg); }
+50%  { transform: rotate(-2deg); }
+75%  { transform: rotate(4deg); }
+100% { transform: rotate(-4deg); }
+}
+
+@media (min-width: 560px) {
+.brand-header {
+flex-direction: row;
+align-items: center;
+gap: 0.9rem;
+}
+.brand-header h1 {
+text-align: left;
+}
+}
+
+/* Tipografía del título en unidades relativas para que el logo
+   mantenga la proporción en todo tamaño de pantalla. */
+h1 {
+color: #2c3e50;
+font-size: 1.6rem;
+margin-bottom: 1.5rem;
+text-align: center;
+}
+
+.brand-header h1 {
+margin-bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+#privacy-logo-container rect { animation: none; }
+}
+
 				20% { transform: rotate(20deg); }
 				40% { transform: rotate(-5deg); }
 				60% { transform: rotate(15deg); }
@@ -144,20 +199,29 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
 
 
-		<!-- Animated Logo at Top -->
-		<div id="privacy-logo-container">
+		
+<!-- Privacy Content -->
+		<div class="container">
+			<div class="brand-header"><div id="privacy-logo-container">
 			<span class="avatar-svg-wrapper">
 				<svg viewBox="0 0 401 399.1" style="enable-background:new 0 0 401 399.1;">
-					<rect x="76.1" y="74.2" fill="#ffffff" stroke="#000000" stroke-width="12" width="248.9" height="248.9"/>
-					<path fill="#000000" d="M196.7,250.2c11.6-0.5,12.9-1.4,12.9-10.6v-89.5c0-9.2-1.3-10.1-12.9-10.6v-6.8h50.7c13.2,0,23.9,1.4,31.9,6.8c8,5.4,13.9,15.3,13.9,29.7c0,13.3-4.4,23-12.6,29.5c-7.5,5.9-19.6,9-35,9h-9.8v32c0,9.2,1.3,10.1,15.7,11v6.5h-54.8V250.2z M245,199.3c16.5,0,20.8-16,20.8-29.7c0-20.7-9.3-28.8-20.3-28.8c-8.3,0-9.7,1.6-9.7,6.6v44C235.8,198.4,238.6,199.3,245,199.3z"/>
-					<path fill="#000000" d="M115.8,216.5c6.1,21.5,18.4,33.5,30.7,33.5c10.5,0,18.3-6,18.4-18.7c0-11-6.8-18.7-21.5-25.2c-14.2-6.3-32.2-15.6-32.2-36.9c0-20.3,13.1-35.2,40.3-35.2c9.9,0,21.8,2.1,30.3,7.6v28.1H176c-4.5-20.1-14.2-27.8-24.6-27.8c-9.7,0-16.8,6.9-16.8,17.5c0,13,13.4,19.2,24.1,23.9c14.7,6.5,30.6,15.3,30.6,37.9c0,17.8-9.7,36.4-42.1,36.7c-10.7,0-26.7-2.6-34.9-10.6l-2.4-30.7H115.8z"/>
+                                        <defs>
+                                                <linearGradient id="legalMint" x1="0%" y1="0%" x2="100%" y2="100%">
+                                                        <stop offset="0%" stop-color="#50B4B2"></stop>
+                                                        <stop offset="0.5" stop-color="#B7EADC"></stop>
+                                                        <stop offset="1" stop-color="#D2F2E9"></stop>
+                                                        <animateTransform id="legalMintFlow" attributeName="gradientTransform" type="translate"
+                                                                values="0 0; 0.5 0; 1 0; 0.5 0; 0 0"
+                                                                keyTimes="0; 0.25; 0.5; 0.75; 1"
+                                                                dur="8s" repeatCount="indefinite" />
+                                                </linearGradient>
+                                        </defs>
+					<rect x="76.1" y="74.2" fill="none" stroke="#50B4B2" stroke-width="12" width="248.9" height="248.9"/>
+					<path fill="url(#legalMint)" d="M196.7,250.2c11.6-0.5,12.9-1.4,12.9-10.6v-89.5c0-9.2-1.3-10.1-12.9-10.6v-6.8h50.7c13.2,0,23.9,1.4,31.9,6.8c8,5.4,13.9,15.3,13.9,29.7c0,13.3-4.4,23-12.6,29.5c-7.5,5.9-19.6,9-35,9h-9.8v32c0,9.2,1.3,10.1,15.7,11v6.5h-54.8V250.2z M245,199.3c16.5,0,20.8-16,20.8-29.7c0-20.7-9.3-28.8-20.3-28.8c-8.3,0-9.7,1.6-9.7,6.6v44C235.8,198.4,238.6,199.3,245,199.3z"/>
+					<path fill="url(#legalMint)" d="M115.8,216.5c6.1,21.5,18.4,33.5,30.7,33.5c10.5,0,18.3-6,18.4-18.7c0-11-6.8-18.7-21.5-25.2c-14.2-6.3-32.2-15.6-32.2-36.9c0-20.3,13.1-35.2,40.3-35.2c9.9,0,21.8,2.1,30.3,7.6v28.1H176c-4.5-20.1-14.2-27.8-24.6-27.8c-9.7,0-16.8,6.9-16.8,17.5c0,13,13.4,19.2,24.1,23.9c14.7,6.5,30.6,15.3,30.6,37.9c0,17.8-9.7,36.4-42.1,36.7c-10.7,0-26.7-2.6-34.9-10.6l-2.4-30.7H115.8z"/>
 				</svg>
 			</span>
-		</div>
-
-		<!-- Privacy Content -->
-		<div class="container">
-			<h1>Privacy Policy</h1>
+		</div><h1>Privacy Policy</h1></div>
 
 			<p><strong>Last updated:</strong> November 22, 2025</p>
 
