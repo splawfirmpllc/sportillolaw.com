@@ -4210,6 +4210,34 @@ ul.icons li a.icon:hover,
 #header .logo,
 #header #logo a {
     border-bottom: none;
+    box-shadow: none;
+    text-decoration: none !important;
+}
+
+/* === Encabezado del panel: logo centrado y desvinculado del lema === */
+#header #logo {
+    display: block;
+    width: 100%;
+    text-align: center;
+    margin: 0 auto;
+}
+
+#header #logo a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-bottom: 0 !important;
+    box-shadow: none !important;
+    text-decoration: none !important;
+    padding-bottom: 0;
+    line-height: 1.1;
+}
+
+/* separación real entre "sportillolaw.com" y el lema */
+#header #logo + div {
+    margin-top: 1.85em !important;
+    padding-top: 0;
+    border-top: 0;
 }
 
 /* --- Accesibilidad: sin movimiento, sólo color --- */
