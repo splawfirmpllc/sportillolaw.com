@@ -151,16 +151,28 @@ $('.scrolly').scrolly({
 
 
 
-// === CÓDIGO CORREGIDO PARA EL CARRUSEL ALEATORIO ===
+// === HERO: carrusel de orden fijo + ciclo del logo sincronizado con la vuelta ===
 document.addEventListener('DOMContentLoaded', function() {
 	const heroSection = document.getElementById('hero-section');
 	let animationPhase = 1;
-	let logoAnimationStarted = false;
 
-	// Animación del logo: entrada atenuada -> pausa (cuadrado balanceándose) -> fundido de salida -> pausa oculta
-	// Duraciones alineadas con las transiciones CSS (ver .logo-animation-* en main.css).
-	// Nota: los paths del SVG llevan opacity:0 inline; para que el logo quede formado en reposo
-	// se reintroduce la animación de entrada (con fill-mode both) en lugar de cambiar la clase.
+	// Duración de cada fotografía del hero (ms). Debe coincidir con el intervalo
+	// del carrusel: el logo se sincroniza con la vuelta usando este valor.
+	const SLIDE_MS = 5500;
+	// Longitud de la vuelta (2 fijas + las del orden fijo). El carrusel la
+	// publica al inicializarse; hasta entonces se usa el valor esperado.
+	let cycleLength = window.__heroCycleLength || 12;
+
+	// Entrada del logo: dura lo mismo que el fundido cruzado de la 1.ª imagen.
+	const LOGO_IN_MS = 1200;
+	// Margen de seguridad: la salida termina este tiempo ANTES de que se
+	// reinicie la vuelta, para que nunca "choque" con la primera imagen nueva.
+	const LOGO_OUT_MARGIN_MS = 600;
+	// Fundido de salida (coincide con logoFadeOut del CSS).
+	const LOGO_FADE_MS = 750;
+
+	// Entrada del logo: entra con la primera foto y se asienta (las letras SP
+	// usan logoFadeInLeft/Right de main.css, con cascada de 60 ms).
 	function replayLogoIn() {
 		heroSection.classList.remove('logo-animation-active', 'logo-animation-rest', 'logo-animation-out');
 		// fuerza un reflow para que el navegador reinicie las animaciones
@@ -168,70 +180,83 @@ document.addEventListener('DOMContentLoaded', function() {
 		heroSection.classList.add('logo-animation-active');
 	}
 
+	// El ciclo del logo va ATADO a la vuelta del carrusel:
+	//   1) entra cuando aparece la primera imagen de la vuelta;
+	//   2) se mantiene visible (con el cuadrado balanceándose);
+	//   3) se desvanece antes de que termine la última fotografía;
+	//   4) queda oculto hasta la siguiente vuelta, donde vuelve a entrar.
+	// Los tiempos se calculan desde la duración de la vuelta, no con esperas
+	// fijas, así el logo no se desfasa aunque el carrusel tarde en arrancar.
+	let visibleTimer = null;
+	let outTimer = null;
+	let hideTimer = null;
+
+	function clearLogoTimers() {
+		window.clearTimeout(visibleTimer);
+		window.clearTimeout(outTimer);
+		window.clearTimeout(hideTimer);
+		visibleTimer = outTimer = hideTimer = null;
+	}
+
 	function cycleLogoAnimation() {
 		if (animationPhase === 1) {
-			// 1) ENTRADA: desplazamiento mínimo + aparición progresiva
+			// 1) ENTRADA, a la par de la primera fotografía.
 			replayLogoIn();
 			animationPhase = 2;
-			// la entrada termina en ~1.2s; se deja colchón para que el logo quede formado
-			setTimeout(cycleLogoAnimation, 1400);
+
+			// 2) Tras la entrada, reposo visible con balanceo hasta que falte
+			//    poco para el final de la vuelta.
+			visibleTimer = window.setTimeout(cycleLogoAnimation, LOGO_IN_MS);
 		} else if (animationPhase === 2) {
-			// 2) PAUSA VISIBLE: logo quieto y el cuadrado se balancea
 			heroSection.classList.remove('logo-animation-active', 'logo-animation-out');
 			heroSection.classList.add('logo-animation-rest');
 			animationPhase = 3;
-			setTimeout(cycleLogoAnimation, 8000);
+
+			// El fundido de salida debe TERMINAR antes de que acabe la última
+			// fotografía. Se descuenta lo ya transcurrido (entrada) y el fade,
+			// y se deja un margen para que no choque con el reinicio.
+			const elapsed = LOGO_IN_MS;
+			const remaining = cycleLength * SLIDE_MS - elapsed - LOGO_FADE_MS - LOGO_OUT_MARGIN_MS;
+			outTimer = window.setTimeout(cycleLogoAnimation, Math.max(1000, remaining));
 		} else if (animationPhase === 3) {
-			// 3) SALIDA: sólo fundido, sin desplazamiento ni cascada marcada
+			// 3) SALIDA: fundido, sin desplazamiento.
 			heroSection.classList.remove('logo-animation-active', 'logo-animation-rest');
 			heroSection.classList.add('logo-animation-out');
 			animationPhase = 4;
-			// la salida termina en ~0.75s
-			setTimeout(cycleLogoAnimation, 900);
+
+			hideTimer = window.setTimeout(cycleLogoAnimation, LOGO_FADE_MS);
 		} else if (animationPhase === 4) {
-			// 4) PAUSA OCULTO y reinicia el ciclo
+			// 4) OCULTO hasta que arranque la siguiente vuelta. No se programa
+			//    nada: la entrada la dispara el propio reinicio del carrusel.
 			heroSection.classList.remove('logo-animation-active', 'logo-animation-rest', 'logo-animation-out');
 			animationPhase = 1;
-			setTimeout(cycleLogoAnimation, 1500);
 		}
 	}
 
-	// El ciclo debe empezar CUANDO el logo puede animarse. `body.is-preload`
-	// apaga todas las animaciones (!important) hasta que termina window.load
-	// (GTM + Calendly + imágenes). Si se lanzaba antes, la fase de entrada se
-	// consumía en vano y el logo parecía congelado varios segundos.
+	// El logo entra SÓLO cuando el carrusel empieza una vuelta (posición 0:
+	// Capitolio). Así su entrada siempre coincide con la primera imagen.
 	function startLogoAnimation() {
-		if (logoAnimationStarted) return;
-		logoAnimationStarted = true;
+		clearLogoTimers();
+		animationPhase = 1;
 		cycleLogoAnimation();
 	}
 
-	// Se arranca con la retirada de `is-preload` (main.js, arriba) o, si por
-	// cualquier motivo la clase ya no estuviera, en el load como respaldo.
-	if (!document.body.classList.contains('is-preload')) {
-		startLogoAnimation();
-	} else {
-		const preloadWatcher = new MutationObserver(function() {
-			if (!document.body.classList.contains('is-preload')) {
-				preloadWatcher.disconnect();
-				startLogoAnimation();
-			}
+	// Señal del carrusel: se invoca en cada reinicio de vuelta.
+	window.__heroOnCycleStart = function (register) {
+		register(function () {
+			cycleLength = window.__heroCycleLength || cycleLength;
+			startLogoAnimation();
 		});
-		preloadWatcher.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-		// Respaldo: nunca más de 1.5s tras window.load.
-		window.addEventListener('load', function() {
-			setTimeout(startLogoAnimation, 300);
-		}, { once: true });
-	}
+	};
 
-	// === CARRUSEL DEL HERO: ORDEN FIJO (Capitolio -> CDMX) + ALEATORIO ===
-	// Ciclo completo, idéntico en cada vuelta:
-	//   1) Capitolio de EE. UU. (Washington, D.C.)  — posición fija 0
-	//   2) Ciudad de México                          — posición fija 1
-	//   3..12) Las demás imágenes en orden aleatorio, cada una UNA sola vez.
-	// Al agotarse el mazo se VUELVE A LA POSICIÓN 0 y se rebaraja: el ciclo se
-	// reinicia como si se refrescara la página, pero sin recargar el documento.
-	// Compatible con <picture> (art direction): en móvil se usa la versión vertical.
+	// === CARRUSEL DEL HERO: ORDEN FIJO (Capitolio -> Ángel de la Independencia -> resto) ===
+	// Ciclo completo, IDÉNTICO en cada vuelta (requerimiento de marca):
+	//   1) Capitolio de EE. UU. (Washington, D.C.)      — posición fija 0
+	//   2) Ángel de la Independencia (Ciudad de México) — posición fija 1
+	//   3..N) Las demás imágenes en un orden fijo que se define abajo.
+	// Al terminar la vuelta se VUELVE A LA POSICIÓN 0: el ciclo se reinicia como
+	// si se refrescara la página, pero sin recargar el documento. No hay
+	// aleatoriedad: el orden es verificable y siempre el mismo.
 (function() {
     const container = document.querySelector('.hero-carousel');
     if (!container) return;
@@ -254,7 +279,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // [ruta de escritorio, ruta móvil (opcional), texto alternativo]
     // Las dos primeras posiciones son FIJAS por requerimiento de marca:
-    //   1) Washington, D.C. (Capitolio)  2) Ciudad de México
+    //   1) Washington, D.C. (Capitolio)
+    //   2) Ciudad de México (Ángel de la Independencia)
     // Se muestran así en cada carga y al reiniciar el ciclo.
     const fixedSlides = [
         [
@@ -263,29 +289,38 @@ document.addEventListener('DOMContentLoaded', function() {
             isES ? 'Capitolio de los Estados Unidos en Washington, D.C.' : 'United States Capitol in Washington, D.C.'
         ],
         [
-            'images/banner/pexels-santiagob-7613833.png',
-            'images/banner/pexels-santiagob-7613833-mobile.png',
-            isES ? 'Vista panorámica de la Ciudad de México' : 'Mexico City skyline'
+            // Ángel de la Independencia (Paseo de la Reforma, CDMX): es la imagen
+            // de Ciudad de México que pide la marca en la segunda posición.
+            'images/banner/pexels-toledo-339539791.png',
+            null,
+            isES ? 'Ángel de la Independencia en la Ciudad de México' : 'The Angel of Independence in Mexico City'
         ]
     ];
 
-    const randomSlides = [
+    // Orden fijo (no aleatorio) de las imágenes de la vuelta, después de las dos
+    // fijas. La secuencia cuenta el recorrido del cliente: primero el despacho y
+    // la ciudad, después la práctica legal y al final la estrategia global.
+    const orderSlides = [
         ['images/banner/pexels-cuenca-67882473.png', isES ? 'Abogados de inmigración en Washington, D.C.' : 'Immigration Lawyers in DC'],
+        ['images/banner/pexels-santiagob-7613833.png', isES ? 'Vista panorámica de la Ciudad de México' : 'Mexico City skyline'],
         ['images/banner/pexels-jeswinthomas-1007426.png', isES ? 'Visas de trabajo en EE. UU.' : 'Work Visas in the USA'],
+        ['images/banner/pexels-shvets-2570063.png', isES ? 'Empresas y movilidad global' : 'Businesses and Global Mobility'],
         ['images/banner/pexels-mark-direen-622749.png', isES ? 'Residencia permanente por empleo' : 'Green Card through Employment'],
         ['images/banner/pexels-patrick-995765.png', isES ? 'Residencia permanente por familia' : 'Green Card through Family'],
         ['images/banner/pexels-pixabay-161901.png', isES ? 'Estudiar en los Estados Unidos' : 'Studying in the United States'],
-        ['images/banner/pexels-toledo-339539791.png', isES ? 'Visas de inversión y EB-5' : 'Investment and EB-5 Visas'],
-        ['images/banner/pexels-shvets-2570063.png', isES ? 'Empresas y movilidad global' : 'Businesses and Global Mobility'],
         ['images/banner/pexels-natalia-falon-215976.png', isES ? 'Inmigración a los Estados Unidos' : 'Immigration to the United States'],
         ['images/banner/pexels-pixabay-460697.png', isES ? 'Movilidad global hacia EE. UU.' : 'US Global Mobility'],
         ['images/banner/pexels-williamhadley-343550.png', isES ? 'Estrategia legal en EE. UU.' : 'US Legal Strategy']
     ];
 
     // Posición actual dentro del ciclo: 0 y 1 son las fijas; a partir de 2 se
-    // recorre `randomQueue`. Cuando `index` alcanza `fixedSlides.length +
-    // randomSlides.length` la vuelta terminó y el ciclo se reinicia.
+    // recorre `orderSlides`. Cuando `index` alcanza la longitud total la vuelta
+    // terminó y el ciclo reinicia en la posición 0 (Capitolio).
     let index = 0;
+
+    // Vuelta completa, en orden. Es la misma en cada ciclo: no se baraja nada.
+    const cycle = fixedSlides.concat(orderSlides);
+    const cycleLength = cycle.length;
 
     // ¿El navegador soporta WebP? Si sí, el carrusel rota con la versión ligera
     // (misma resolución 2400x1350, ~1/8 del peso) y deja el PNG como respaldo.
@@ -298,57 +333,42 @@ document.addEventListener('DOMContentLoaded', function() {
         return supportsWebP ? path.replace(/\.png$/i, '.webp') : path;
     }
 
-    function shuffle(array) {
-        for (let i = array.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [array[i], array[j]] = [array[j], array[i]];
-        }
-        return array;
-    }
-
-    // Mazo de una sola vuelta: se rebaraja cada vez que se agota, de modo que
-    // ninguna imagen aleatoria se repite antes de haber salido todas.
-    let randomQueue = shuffle([...randomSlides]);
-
     // Devuelve el siguiente slide del ciclo. Al terminar la vuelta regresa a la
-    // posición 0 (Capitolio) con un mazo nuevo, igual que recargar el home.
+    // posición 0 (Capitolio), igual que recargar el home.
     function nextSlideData() {
-        const cycleLength = fixedSlides.length + randomSlides.length;
+        if (index >= cycleLength) index = 0;
 
-        if (index >= cycleLength) {
-            // Nueva vuelta: se rebaraja y se vuelve al principio del ciclo.
-            randomQueue = shuffle([...randomSlides]);
-            index = 0;
-        }
-
-        if (index < fixedSlides.length) {
-            const [src, mobileSrc, alt] = fixedSlides[index];
-            index++;
-            return { src, mobileSrc, alt };
-        }
-
-        // El mazo ya está barajado para esta vuelta; shift() no puede fallar
-        // porque `index` nunca supera `cycleLength` sin pasar por el reinicio.
-        const [src, alt] = randomQueue.shift();
+        const entry = cycle[index];
+        const isFixed = index < fixedSlides.length;
         index++;
-        return { src, mobileSrc: null, alt };
+
+        // Las fijas traen [src, mobileSrc, alt]; las de `orderSlides`, [src, alt].
+        return isFixed
+            ? { src: entry[0], mobileSrc: entry[1] || null, alt: entry[2], position: index - 1 }
+            : { src: entry[0], mobileSrc: null, alt: entry[1], position: index - 1 };
     }
 
     // Precarga en segundo plano para que el fundido no muestre huecos.
     const warmup = new Image();
     function warmupNext() {
-        const cycleLength = fixedSlides.length + randomSlides.length;
-        // Si la vuelta terminó, el siguiente será la posición 0 del ciclo nuevo.
-        const peek = index >= cycleLength
-            ? fixedSlides[0][0]
-            : (index < fixedSlides.length ? fixedSlides[index][0] : randomQueue[0][0]);
+        const peek = index >= cycleLength ? cycle[0][0] : cycle[index][0];
         warmup.src = toWebP(peek);
     }
     warmupNext();
 
+    // Se ejecuta al empezar cada vuelta (posición 0: Capitolio). El bloque del
+    // logo se suscribe aquí para entrar cuando aparece la primera imagen.
+    let onCycleStart = null;
+
     function rotate() {
         const data = nextSlideData();
         const useMobile = !!data.mobileSrc && window.matchMedia('(max-width: 736px)').matches;
+
+        // Reinicio de vuelta: avisa al logo ANTES de pintar la nueva capa, para
+        // que su entrada coincida con la aparición de la primera fotografía.
+        if (data.position === 0 && typeof onCycleStart === 'function') {
+            onCycleStart();
+        }
 
         if (source) {
             // Sin variante móvil: se retira el `srcset` del <source> para que el
@@ -439,8 +459,14 @@ document.addEventListener('DOMContentLoaded', function() {
     // dejar el carrusel detenido (el logo se libera al mismo tiempo).
     function startCarousel() {
         rotate();
-        window.setInterval(rotate, 5500);
+        window.setInterval(rotate, SLIDE_MS);
     }
+
+    // El bloque del logo se engancha al inicio de cada vuelta.
+    if (typeof window.__heroOnCycleStart === 'function') {
+        window.__heroOnCycleStart(function (fn) { onCycleStart = fn; });
+    }
+    window.__heroCycleLength = cycleLength;
 
     if (document.readyState === 'complete') {
         window.setTimeout(startCarousel, 0);
