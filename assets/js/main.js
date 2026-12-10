@@ -199,15 +199,15 @@ document.addEventListener('DOMContentLoaded', function() {
 		visibleTimer = outTimer = hideTimer = null;
 	}
 
-	// --- Flujo del degradado (lava lamp) ----------------------------------
-	// La animación vive en el SVG (#logoMintFlow). Se arranca al entrar en
-	// reposo y se reinicia en cada vuelta: con begin="indefinite" el navegador
-	// no la adelanta, así nunca se queda parada al principio.
+	// --- Firma de luz (compás 4/4) ----------------------------------------
+	// La animación vive en el SVG (#logoMintFlow). Con begin="indefinite" sólo
+	// corre cuando se arranca aquí, al entrar el logo en reposo.
+	// Importante: NO se llama a endElement(), porque eso elimina la animación
+	// y deja el degradado sin valor animado durante un tiempo (parpadeo).
 	function reiniciarFlujo() {
 		const anim = document.getElementById('logoMintFlow');
 		if (!anim || typeof anim.beginElement !== 'function') return;
 		try {
-			anim.endElement();
 			anim.beginElement();
 		} catch (e) { /* sin soporte SMIL: el relleno queda estático */ }
 	}
