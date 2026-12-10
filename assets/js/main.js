@@ -171,12 +171,11 @@ document.addEventListener('DOMContentLoaded', function() {
 	// Fundido de salida (coincide con logoFadeOut del CSS).
 	const LOGO_FADE_MS = 750;
 
-	// Destello de joyería: dos pasadas por vuelta, dentro de la fase de reposo.
-	// 1400 ms coincide con la animación `logoFlarePass` de main.css.
-	const FLARE_MS = 1400;
-	const FLARE_PASSES = 2;
-	// Espera mínima tras entrar en reposo antes del primer destello.
-	const FLARE_LEAD_MS = 900;
+	// Movimiento del degradado: el degradado menta de las letras se desliza
+	// DENTRO del propio relleno (se mueven los `offset` de sus <stop>), sin
+	// capas extra ni elementos externos. Un barrido completo dura SWEEP_MS y se
+	// repite continuamente: dos barridos por vuelta del carrusel.
+	const SWEEP_MS = 33000;
 
 	// Entrada del logo: entra con la primera foto y se asienta (las letras SP
 	// usan logoFadeInLeft/Right de main.css, con cascada de 60 ms).
@@ -197,45 +196,74 @@ document.addEventListener('DOMContentLoaded', function() {
 	let visibleTimer = null;
 	let outTimer = null;
 	let hideTimer = null;
-	// Timers del destello: se limpian en cada vuelta para no acumular pasadas.
-	let flareTimers = [];
 
 	function clearLogoTimers() {
 		window.clearTimeout(visibleTimer);
 		window.clearTimeout(outTimer);
 		window.clearTimeout(hideTimer);
-		flareTimers.forEach(window.clearTimeout);
-		flareTimers = [];
 		visibleTimer = outTimer = hideTimer = null;
-		heroSection.classList.remove('logo-flare');
 	}
 
-	// Programa los destellos del reposo. Se reparten uniformemente en la ventana
-	// visible del logo, dejando aire al principio (para que se asiente la
-	// entrada) y al final (para que la salida no pise el último destello).
-	// Cada pasada se enciende y se apaga por su cuenta: si sólo se repusiera la
-	// clase, la animación se reiniciaría sin llegar a apagarse y el destello
-	// quedaría encendido hasta el final de la vuelta.
-	function scheduleFlares(restMs) {
-		const inicio = FLARE_LEAD_MS;
-		const fin = restMs - FLARE_MS - 400;
-		const usable = Math.max(0, fin - inicio);
-		if (usable <= 0) return;
+	// --- Barrido del degradado (efecto de movimiento) ---------------------
+	// Se animan los `offset` de los <stop> de #logoMint con requestAnimationFrame
+	// en lugar de CSS: los <stop> no se pueden animar de forma fiable con
+	// keyframes, y así el degradado se mueve dentro de las letras sin crear
+	// ninguna capa adicional ni usar blend modes.
+	const mintStops = [];
+	const logoGradient = document.getElementById('logoMint');
+	if (logoGradient) {
+		logoGradient.querySelectorAll('stop').forEach(function (stop) {
+			mintStops.push(stop);
+		});
+	}
 
-		for (let i = 0; i < FLARE_PASSES; i++) {
-			// Centro de cada pasada repartido en la ventana disponible.
-			const centro = inicio + usable * ((i + 1) / (FLARE_PASSES + 1));
-			const at = Math.max(0, centro - FLARE_MS / 2);
+	// Reparto base del degradado (menta -> menta claro). Para que el barrido sea
+	// CONTINUO (sin saltos al llegar a los extremos) el degradado se repite dos
+	// veces: los stops viajan dentro de un tramo de 200% y la ventana visible
+	// (0-100%) siempre queda cubierta por una copia del ciclo.
+	const STOP_BASE = [0, 55, 100, 155, 200];
+	const CYCLES = 2;
+	const STOP_SPAN = 100 * CYCLES;
+	let sweepRAF = null;
+	let sweepStart = 0;
 
-			// Encendido.
-			flareTimers.push(window.setTimeout(function () {
-				heroSection.classList.add('logo-flare');
-			}, at));
+	function applySweep(t) {
+		// t en [0,1): una vuelta completa del degradado.
+		const shift = (t % 1) * STOP_SPAN;
+		for (let i = 0; i < mintStops.length; i++) {
+			// Se recorre el ciclo y se normaliza a [0,100): así el degradado se
+			// desplaza siempre en el mismo sentido, sin retroceder de golpe.
+			const pos = ((STOP_BASE[i] + shift) % STOP_SPAN) / CYCLES;
+			mintStops[i].setAttribute('offset', pos.toFixed(2) + '%');
+		}
+		sweepRAF = window.requestAnimationFrame(function (now) {
+			if (!sweepStart) sweepStart = now;
+			applySweep((now - sweepStart) / SWEEP_MS);
+		});
+	}
 
-			// Apagado exacto al terminar la animación de esta pasada.
-			flareTimers.push(window.setTimeout(function () {
-				heroSection.classList.remove('logo-flare');
-			}, at + FLARE_MS));
+	function startGradientSweep() {
+		if (sweepRAF !== null || mintStops.length === 0) return;
+		// Respeta la preferencia de movimiento reducido.
+		if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		// Estado base: degradado en reposo antes de arrancar.
+		for (let i = 0; i < mintStops.length; i++) {
+			mintStops[i].setAttribute('offset', STOP_BASE[i] + '%');
+		}
+		sweepStart = 0;
+		sweepRAF = window.requestAnimationFrame(function (now) {
+			sweepStart = now;
+			applySweep(0);
+		});
+	}
+
+	function stopGradientSweep() {
+		if (sweepRAF !== null) {
+			window.cancelAnimationFrame(sweepRAF);
+			sweepRAF = null;
+		}
+		for (let i = 0; i < mintStops.length; i++) {
+			mintStops[i].setAttribute('offset', STOP_BASE[i] + '%');
 		}
 	}
 
@@ -259,8 +287,9 @@ document.addEventListener('DOMContentLoaded', function() {
 			const elapsed = LOGO_IN_MS;
 			const restMs = cycleLength * SLIDE_MS - elapsed - LOGO_FADE_MS - LOGO_OUT_MARGIN_MS;
 
-			// El logo ya está formado: aquí es donde corren los dos destellos.
-			scheduleFlares(restMs);
+			// El logo ya está formado: el degradado empieza a desplazarse dentro
+			// de las letras. Un barrido cada ~33 s da dos por vuelta.
+			startGradientSweep();
 
 			outTimer = window.setTimeout(cycleLogoAnimation, Math.max(1000, restMs));
 		} else if (animationPhase === 3) {
@@ -273,6 +302,8 @@ document.addEventListener('DOMContentLoaded', function() {
 		} else if (animationPhase === 4) {
 			// 4) OCULTO hasta que arranque la siguiente vuelta. No se programa
 			//    nada: la entrada la dispara el propio reinicio del carrusel.
+			//    El barrido se detiene para no gastar CPU con el logo oculto.
+			stopGradientSweep();
 			heroSection.classList.remove('logo-animation-active', 'logo-animation-rest', 'logo-animation-out');
 			animationPhase = 1;
 		}
@@ -282,6 +313,7 @@ document.addEventListener('DOMContentLoaded', function() {
 	// Capitolio). Así su entrada siempre coincide con la primera imagen.
 	function startLogoAnimation() {
 		clearLogoTimers();
+		stopGradientSweep();
 		animationPhase = 1;
 		cycleLogoAnimation();
 	}
