@@ -471,13 +471,21 @@ document.addEventListener('DOMContentLoaded', function() {
         swap();
     }
 
-    // El intervalo arranca cuando el documento está listo (`load`), con un tope
-    // de 2.5 s: mientras GTM y Calendly cargan el hilo está ocupado y el primer
-    // cambio se percibía congelado, pero un recurso de terceros colgado no debe
-    // dejar el carrusel detenido (el logo se libera al mismo tiempo).
+    // Arranca la rotación periódica. El intervalo sigue esperando a `load`
+    // (con tope de 2.5 s) para no percibirse congelado mientras GTM y Calendly
+    // ocupan el hilo, pero la PRIMERA imagen ya se mostró antes con pintarHero().
     function startCarousel() {
-        rotate();
         window.setInterval(rotate, SLIDE_MS);
+    }
+
+    // Primera imagen del hero: se muestra en cuanto el DOM está listo, sin
+    // esperar a `load`. Antes se esperaba y el hero quedaba con opacity 0 entre
+    // 2 y 3 s, que con el placeholder atenuado se percibía como un frame negro.
+    let heroPainted = false;
+    function pintarHero() {
+        if (heroPainted) return;
+        heroPainted = true;
+        rotate();
     }
 
     // El bloque del logo se engancha al inicio de cada vuelta.
@@ -486,6 +494,14 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     window.__heroCycleLength = cycleLength;
 
+    // 1) Primera pintura: inmediata (DOM listo o ya completo).
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', pintarHero, { once: true });
+    } else {
+        pintarHero();
+    }
+
+    // 2) Rotación periódica: al `load` o, como mucho, a los 2.5 s.
     if (document.readyState === 'complete') {
         window.setTimeout(startCarousel, 0);
     } else {

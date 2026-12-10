@@ -3518,7 +3518,9 @@ input, select, textarea {
     height: 70vh; /* Altura del 70% de la ventana */
     max-height: 600px; /* Altura máxima para pantallas grandes */
     overflow: hidden;
-    background-color: #0d0d0d;
+    /* Respaldo claro: si por cualquier motivo el placeholder no estuviera
+       todavía, el hueco se ve claro y nunca como un marco negro. */
+    background-color: #eef6f5;
     /* Tira de 100 px con la fotografía de entrada: es el placeholder desenfocado
        que pinta el hero mientras llega el WebP de 561 KB (unos 2.5 s en local). */
     background-image: var(--hero-bg, url("../images/banner/pexels-cristianloayza-39720751-blur.webp"));
@@ -3532,11 +3534,16 @@ input, select, textarea {
 .carousel-container::before {
     content: "";
     position: absolute;
-    inset: -24px;
+    /* `inset: 0` (no negativo): con -24px el borde del contenedor quedaba al
+       descubierto y se veía una orla oscura al arrancar. */
+    inset: 0;
     background-image: var(--hero-bg, url("../images/banner/pexels-cristianloayza-39720751-blur.webp"));
     background-size: cover;
     background-position: center;
-    filter: blur(18px) brightness(0.5);
+    /* Antes brightness(0.5): el placeholder quedaba casi negro. Ahora sólo se
+       amortigua un poco para no competir con la foto real. */
+    filter: blur(14px) brightness(0.9);
+    transform: scale(1.04);
     z-index: 0;
     pointer-events: none;
 }
