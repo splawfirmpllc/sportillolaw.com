@@ -151,7 +151,30 @@ $('.scrolly').scrolly({
 
 
 
-// === HERO: carrusel de orden fijo + ciclo del logo sincronizado con la vuelta ===
+// === Mini monograma del menú =========================================
+// Se muestra junto a "sportillolaw.com" sólo cuando la marca del hero no
+// está a la vista, para no duplicar el logo en pantalla.
+(function () {
+    const header = document.getElementById('header');
+    const hero = document.getElementById('hero-section');
+    const monograma = document.querySelector('.mini-monogram');
+    if (!header || !hero || !monograma) return;
+
+    if (!('IntersectionObserver' in window)) {
+        // Sin soporte: se deja visible, que es el estado seguro.
+        return;
+    }
+
+    const observador = new IntersectionObserver(function (entradas) {
+        entradas.forEach(function (entrada) {
+            // Si el hero asoma en pantalla, la marca ya está visible.
+            header.classList.toggle('logo-visible', entrada.isIntersecting);
+        });
+    }, { threshold: 0.15 });
+
+    observador.observe(hero);
+})();
+
 document.addEventListener('DOMContentLoaded', function() {
 	const heroSection = document.getElementById('hero-section');
 	let animationPhase = 1;

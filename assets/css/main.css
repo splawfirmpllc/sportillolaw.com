@@ -3855,7 +3855,51 @@ input, select, textarea {
     }
 }
 
-/* --- Estilos para el menú simple del footer --- */
+/* --- Mini monograma del menú: cuadrado blanco con SP perforado -----------
+   Se muestra junto a "sportillolaw.com" en el panel de navegación, con el
+   mismo balanceo suave de las páginas legales. Se oculta cuando el logo
+   grande del hero está a la vista (lo controla main.js con IntersectionObserver). */
+.mini-monogram {
+    display: inline-block;
+    width: 1.35em;
+    height: 1.35em;
+    margin-right: 0.45em;
+    vertical-align: -0.28em;
+    overflow: hidden;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.mini-monogram svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.mini-monogram svg {
+    animation: swing-soft 9s ease-in-out infinite;
+    transform-origin: center;
+}
+
+/* Oculto mientras el logo del hero se vea: el hero ya muestra la marca. */
+#header.logo-visible .mini-monogram {
+    opacity: 0;
+    transform: scale(0.85);
+}
+
+/* Balanceo suave compartido (logo de legales y monograma del menú). */
+@keyframes swing-soft {
+    0%   { transform: rotate(-4deg); }
+    25%  { transform: rotate(6deg); }
+    50%  { transform: rotate(-2deg); }
+    75%  { transform: rotate(4deg); }
+    100% { transform: rotate(-4deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mini-monogram svg { animation: none; }
+    .mini-monogram { transition: none; }
+}
+
 .footer-simple-nav {
     text-align: center;
     margin-bottom: 12px;
