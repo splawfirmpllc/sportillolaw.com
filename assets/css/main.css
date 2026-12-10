@@ -2637,7 +2637,7 @@ input, select, textarea {
 /* Features */
 
 	.features article {
-		border-top: solid 3px #f4f4f4;
+		border-top: 0; /* Sin barra gris: las secciones las marcan las líneas menta */
 		margin-bottom: 2.25em;
 		padding-top: 2.25em;
 	}
@@ -2804,8 +2804,10 @@ input, select, textarea {
 
 /* Main */
 
+	/* Las secciones NO llevan barra gris: las secciones principales las marca
+	   únicamente la línea menta (hr.major.firma), según el brand book. */
 	#main > section {
-		border-top: solid 6px #f4f4f4;
+		border-top: 0;
 	}
 
 		#main > section > .container {
@@ -4164,6 +4166,18 @@ header.major h2::after {
     height: 3px;
     border-radius: 2px;
     background-image: linear-gradient(90deg, #50B4B2 0%, #B7EADC 60%, #D2F2E9 100%);
+}
+
+/* --- TÍTULO DE SECCIÓN QUE ABRE CON LÍNEA MENTA ---------------------------
+   La línea menta marca el inicio de la sección y el título va justo debajo.
+   El margen superior del bloque compensa el que trae la propia línea. */
+.seccion-titulo {
+    margin-top: -1.2em;
+    margin-bottom: 1.6em;
+}
+
+.seccion-titulo > h3 {
+    margin: 0;
 }
 
 /* --- ÍCONOS: menta institucional --- */
