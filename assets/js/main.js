@@ -171,11 +171,6 @@ document.addEventListener('DOMContentLoaded', function() {
 	// Fundido de salida (coincide con logoFadeOut del CSS).
 	const LOGO_FADE_MS = 750;
 
-	// Movimiento del degradado: el degradado menta de las letras se desliza
-	// DENTRO del propio relleno (se mueven los `offset` de sus <stop>), sin
-	// capas extra ni elementos externos. Un barrido completo dura SWEEP_MS y se
-	// repite continuamente: dos barridos por vuelta del carrusel.
-	const SWEEP_MS = 33000;
 
 	// Entrada del logo: entra con la primera foto y se asienta (las letras SP
 	// usan logoFadeInLeft/Right de main.css, con cascada de 60 ms).
@@ -204,66 +199,21 @@ document.addEventListener('DOMContentLoaded', function() {
 		visibleTimer = outTimer = hideTimer = null;
 	}
 
-	// --- Barrido del degradado (efecto de movimiento) ---------------------
-	// Se animan los `offset` de los <stop> de #logoMint con requestAnimationFrame
-	// en lugar de CSS: los <stop> no se pueden animar de forma fiable con
-	// keyframes, y así el degradado se mueve dentro de las letras sin crear
-	// ninguna capa adicional ni usar blend modes.
-	const mintStops = [];
-	const logoGradient = document.getElementById('logoMint');
-	if (logoGradient) {
-		logoGradient.querySelectorAll('stop').forEach(function (stop) {
-			mintStops.push(stop);
-		});
-	}
+	// --- Barrido del degradado --------------------------------------------
+	// El movimiento lo hace el propio SVG con <animateTransform> sobre
+	// `gradientTransform` (ver index.html). Es SMIL nativo: lo interpola el
+	// navegador, es continuo y no requiere un setAttribute por frame, que era
+	// lo que provocaba los tirones. Desde aquí sólo se arranca y se detiene.
 
-	// Reparto base del degradado (menta -> menta claro). Para que el barrido sea
-	// CONTINUO (sin saltos al llegar a los extremos) el degradado se repite dos
-	// veces: los stops viajan dentro de un tramo de 200% y la ventana visible
-	// (0-100%) siempre queda cubierta por una copia del ciclo.
-	const STOP_BASE = [0, 55, 100, 155, 200];
-	const CYCLES = 2;
-	const STOP_SPAN = 100 * CYCLES;
-	let sweepRAF = null;
-	let sweepStart = 0;
-
-	function applySweep(t) {
-		// t en [0,1): una vuelta completa del degradado.
-		const shift = (t % 1) * STOP_SPAN;
-		for (let i = 0; i < mintStops.length; i++) {
-			// Se recorre el ciclo y se normaliza a [0,100): así el degradado se
-			// desplaza siempre en el mismo sentido, sin retroceder de golpe.
-			const pos = ((STOP_BASE[i] + shift) % STOP_SPAN) / CYCLES;
-			mintStops[i].setAttribute('offset', pos.toFixed(2) + '%');
-		}
-		sweepRAF = window.requestAnimationFrame(function (now) {
-			if (!sweepStart) sweepStart = now;
-			applySweep((now - sweepStart) / SWEEP_MS);
-		});
-	}
-
-	function startGradientSweep() {
-		if (sweepRAF !== null || mintStops.length === 0) return;
-		// Respeta la preferencia de movimiento reducido.
-		if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-		// Estado base: degradado en reposo antes de arrancar.
-		for (let i = 0; i < mintStops.length; i++) {
-			mintStops[i].setAttribute('offset', STOP_BASE[i] + '%');
-		}
-		sweepStart = 0;
-		sweepRAF = window.requestAnimationFrame(function (now) {
-			sweepStart = now;
-			applySweep(0);
-		});
-	}
-
-	function stopGradientSweep() {
-		if (sweepRAF !== null) {
-			window.cancelAnimationFrame(sweepRAF);
-			sweepRAF = null;
-		}
-		for (let i = 0; i < mintStops.length; i++) {
-			mintStops[i].setAttribute('offset', STOP_BASE[i] + '%');
+	function setGradientSweep(activo) {
+		const anim = document.getElementById('logoMintSweep');
+		if (!anim) return;
+		if (activo) {
+			if (typeof anim.beginElement === 'function') {
+				try { anim.beginElement(); } catch (e) { /* ya activa */ }
+			}
+		} else if (typeof anim.endElement === 'function') {
+			try { anim.endElement(); } catch (e) { /* ya detenida */ }
 		}
 	}
 
@@ -289,7 +239,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 			// El logo ya está formado: el degradado empieza a desplazarse dentro
 			// de las letras. Un barrido cada ~33 s da dos por vuelta.
-			startGradientSweep();
+			setGradientSweep(true);
 
 			outTimer = window.setTimeout(cycleLogoAnimation, Math.max(1000, restMs));
 		} else if (animationPhase === 3) {
@@ -303,7 +253,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			// 4) OCULTO hasta que arranque la siguiente vuelta. No se programa
 			//    nada: la entrada la dispara el propio reinicio del carrusel.
 			//    El barrido se detiene para no gastar CPU con el logo oculto.
-			stopGradientSweep();
+			setGradientSweep(false);
 			heroSection.classList.remove('logo-animation-active', 'logo-animation-rest', 'logo-animation-out');
 			animationPhase = 1;
 		}
@@ -313,7 +263,7 @@ document.addEventListener('DOMContentLoaded', function() {
 	// Capitolio). Así su entrada siempre coincide con la primera imagen.
 	function startLogoAnimation() {
 		clearLogoTimers();
-		stopGradientSweep();
+		setGradientSweep(false);
 		animationPhase = 1;
 		cycleLogoAnimation();
 	}
